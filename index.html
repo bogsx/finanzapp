@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>El Financiero — Control Patrimonial</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0B0D10',
+            graphite: '#14171D',
+            surface: '#1B1F27',
+            borderline: '#232832',
+            titanium: '#F3F4F6',
+            slate: '#8B949E',
+            emerald: '#1F9D75',
+            terracotta: '#C85A53',
+            champagne: '#C9A86A',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: #0B0D10;
+      color: #F3F4F6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0D10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232832;
+      border-radius: 9999px;
+    }
+
+    /* Bottom sheet transitions */
+    .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-panel {
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    /* Center modal transitions */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      transform: scale(0.96);
+      transition: transform 0.18s ease;
+    }
+    .modal-backdrop.open .modal-card {
+      transform: scale(1);
+    }
+
+    /* Toast animation */
+    .toast-el {
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .toast-el.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    /* Hide number input arrows */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Date input dark styling */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.7);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-obsidian text-titanium antialiased selection:bg-champagne/20 selection:text-champagne">
+
+  <!-- Main App Shell (Centered Mobile-First Container) -->
+  <div class="mx-auto min-h-screen max-w-[480px] bg-obsidian relative flex flex-col border-x border-borderline/40">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-obsidian/90 backdrop-blur-md border-b border-borderline px-5 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-sm font-semibold tracking-[0.22em] text-titanium uppercase">EL FINANCIERO</h1>
+        <p id="header-month" class="text-[11px] text-slate tracking-wide mt-0.5 capitalize"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-graphite border border-borderline text-[11px] text-slate tabular">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald"></span>
+          CLP
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="app-content" class="flex-1 px-4 pt-5 pb-28 space-y-6">
+      <!-- Dynamic view rendered here -->
+    </main>
+
+    <!-- Fixed Bottom Navigation -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-obsidian/95 backdrop-blur-md border-t border-borderline px-2 py-2">
+      <div class="grid grid-cols-4 gap-1">
+        <button data-tab="resumen" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+          <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5.25 9.75V19.5A1.5 1.5 0 006.75 21h10.5a1.5 1.5 0 001.5-1.5V9.75" />
+          </svg>
+          <span class="text-[10px] font-medium tracking-wide">Resumen</span>
+        </button>
+
+        <button data-tab="movimientos" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+          <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+          </svg>
+          <span class="text-[10px] font-medium tracking-wide">Movimientos</span>
+        </button>
+
+        <button data-tab="metas" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+          <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+          </svg>
+          <span class="text-[10px] font-medium tracking-wide">Metas</span>
+        </button>
+
+        <button data-tab="ajustes" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
+          <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+          </svg>
+          <span class="text-[10px] font-medium tracking-wide">Ajustes</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- BOTTOM SHEET: + INGRESO -->
+  <div id="sheet-income" class="sheet-backdrop fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="sheet-panel w-full max-w-[480px] bg-graphite border-t border-x border-borderline rounded-t-3xl max-h-[90vh] overflow-y-auto px-5 pt-3 pb-7">
+      <div class="w-10 h-1 bg-borderline rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h2 class="text-base font-semibold text-titanium">Registrar Ingreso</h2>
+          <p class="text-xs text-slate">Entrada de capital en CLP</p>
+        </div>
+        <button onclick="closeSheet('sheet-income')" class="p-2 rounded-xl bg-surface border border-borderline text-slate hover:text-titanium">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="form-income" class="space-y-4">
+        <!-- Amount -->
+        <div>
+          <label class="block text-xs text-slate mb-1.5">Monto (CLP)</label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-medium text-emerald">$</span>
+            <input id="inc-amount" type="text" inputmode="numeric" placeholder="0" required
+              class="w-full bg-surface border border-borderline focus:border-emerald rounded-2xl pl-9 pr-4 py-3.5 text-2xl font-semibold text-titanium tabular outline-none transition-colors" />
+          </div>
+        </div>
+
+        <!-- Concept + Chips -->
+        <div>
+          <label class="block text-xs text-slate mb-1.5">Concepto / Origen</label>
+          <input id="inc-concept" type="text" placeholder="Ej. Sueldo mensual, Venta, Extra" required
+            class="w-full bg-surface border border-borderline focus:border-titanium/40 rounded-xl px-3.5 py-2.5 text-sm text-titanium outline-none transition-colors" />
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" onclick="setIncomeChip('Sueldo')" class="px-2.5 py-1 rounded-lg bg-surface border border-borderline text-xs text-slate hover:text-titanium hover:border-slate/40 transition-colors">Sueldo</button>
+            <button type="button" onclick="setIncomeChip('Venta')" class="px-2.5 py-1 rounded-lg bg-surface border border-borderline text-xs text-slate hover:text-titanium hover:border-slate/40 transition-colors">Venta</button>
+            <button type="button" onclick="setIncomeChip('Extra')" class="px-2.5 py-1 rounded-lg bg-surface border border-borderline text-xs text-slate hover:text-titanium hover:border-slate/40 transition-colors">Extra</button>
+            <button type="button" onclick="setIncomeChip('Bono')" class="px-2.5 py-1 rounded-lg bg-surface border border-borderline text-xs text-slate hover:text-titanium hover:border-slate/40 transition-colors">Bono</button>
+          </div>
+        </div>
+
+        <!-- Date -->
+        <div>
+          <label class="block text-xs text-slate mb-1.5">Fecha</label>
+          <input id="inc-date" type="date" required
+            class="w-full bg-surface border border-borderline focus:border-titanium/40 rounded-xl px-3.5 py-2.5 text-sm text-titanium tabular outline-none" />
+        </div>
+
+        <!-- Auto-split Toggle -->
+        <div class="bg-surface border border-borderline rounded-2xl p-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm font-medium text-titanium">Auto-repartir en los 6 frascos</p>
+              <p class="text-[11px] text-slate mt-0.5">Distribuye según tus porcentajes actuales</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="inc-autosplit" type="checkbox" checked class="sr-only peer" />
+              <div class="w-10 h-6 bg-obsidian border border-borderline rounded-full peer peer-checked:bg-emerald/25 peer-checked:border-emerald transition-colors after:content-[''] after:absolute after:top-1 after:left-1 after:bg-slate peer-checked:after:bg-emerald after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+            </label>
+          </div>
+
+          <!-- Live Preview Grid -->
+          <div id="inc-preview-box" class="mt-3 pt-3 border-t border-borderline grid grid-cols-2 gap-2">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <!-- Single Jar Selector (when auto-split is OFF) -->
+          <div id="inc-single-jar-box" class="hidden mt-3 pt-3 border-t border-borderline">
+            <label class="block text-xs text-slate mb-1.5">Frasco de destino (100%)</label>
+            <select id="inc-single-jar" class="w-full bg-obsidian border border-borderline rounded-xl px-3 py-2.5 text-sm text-titanium outline-none">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald text-obsidian font-semibold text-sm tracking-wide hover:opacity-95 active:scale-[0.99] transition-all">
+          Guardar Ingreso
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET: - GASTO -->
+  <div id="sheet-expense" class="sheet-backdrop fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="sheet-panel w-full max-w-[480px] bg-graphite border-t border-x border-borderline rounded-t-3xl max-h-[90vh] overflow-y-auto px-5 pt-3 pb-7">
+      <div class="w-10 h-1 bg-borderline rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h2 class="text-base font-semibold text-titanium">Registrar Gasto</h2>
+          <p class="text-xs text-slate">Salida directa desde un frasco</p>
+        </div>
+        <button onclick="closeSheet('sheet-expense')" class="p-2 rounded-xl bg-surface border border-borderline text-slate hover:text-titanium">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="form-expense" class="space-y-4">
+        <!-- Amount -->
+        <div>
+          <label class="block text-xs text-slate mb-1.5">Monto (CLP)</label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-medium text-terracotta">$</span>
+            <input id="exp-amount" type="text" inputmode="numeric" placeholder="0" required
+              class="w-full bg-surface border border-borderline focus:border-terracotta rounded-2xl pl-9 pr-4 py-3.5 text-2xl font-semibold text-titanium tabular outline-none transition-colors" />
+          </div>
+        </div>
+
+        <!-- Visual Jar Selector -->
+        <div>
+          <label class="block text-xs text-slate mb-1.5">Frasco de origen</label>
+          <div id="exp-jar-grid" class="grid grid-cols-2 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+          <input id="exp-jar-id" type="hidden" required />
+        </div>
+
+        <!-- Category Chips -->
+        <div>
+          <label class="block text-xs text-slate mb-1.5">¿En qué?</label>
+          <div id="exp-category-chips" class="flex flex-wrap gap-1.5">
+            <!-- Populated dynamically -->
+          </div>
+          <input id="exp-category" type="hidden" value="Comida" />
+        </div>
+
+        <!-- Note & Date -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate mb-1.5">Nota (opcional)</label>
+            <input id="exp-note" type="text" placeholder="Ej. Supermercado"
+              class="w-full bg-surface border border-borderline focus:border-titanium/40 rounded-xl px-3 py-2.5 text-sm text-titanium outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate mb-1.5">Fecha</label>
+            <input id="exp-date" type="date" required
+              class="w-full bg-surface border border-borderline focus:border-titanium/40 rounded-xl px-3 py-2.5 text-sm text-titanium tabular outline-none" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-terracotta text-titanium font-semibold text-sm tracking-wide hover:opacity-95 active:scale-[0.99] transition-all">
+          Guardar Gasto
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET: NUEVA / EDITAR META -->
+  <div id="sheet-goal" class="sheet-backdrop fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="sheet-panel w-full max-w-[480px] bg-graphite border-t border-x border-borderline rounded-t-3xl max-h-[90vh] overflow-y-auto px-5 pt-3 pb-7">
+      <div class="w-10 h-1 bg-borderline rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h2 id="goal-sheet-title" class="text-base font-semibold text-titanium">Nueva Meta</h2>
+          <p class="text-xs text-slate">Objetivo de ahorro a mediano o largo plazo</p>
+        </div>
+        <button onclick="closeSheet('sheet-goal')" class="p-2 rounded-xl bg-surface border border-borderline text-slate hover:text-titanium">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="form-goal" class="space-y-4">
+        <input id="goal-id" type="hidden" />
+        <div>
+          <label class="block text-xs text-slate mb-1.5">Nombre de la meta</label>
+          <input id="goal-name" type="text" placeholder="Ej. Fondo de emergencia, Viaje, Pie departamento" required
+            class="w-full bg-surface border border-borderline focus:border-champagne rounded-xl px-3.5 py-2.5 text-sm text-titanium outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate mb-1.5">Horizonte de plazo</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-term="Mediano Plazo" onclick="selectGoalTerm('Mediano Plazo')" class="goal-term-btn py-2.5 rounded-xl border text-xs font-medium transition-colors">Mediano Plazo</button>
+            <button type="button" data-term="Largo Plazo" onclick="selectGoalTerm('Largo Plazo')" class="goal-term-btn py-2.5 rounded-xl border text-xs font-medium transition-colors">Largo Plazo</button>
+          </div>
+          <input id="goal-term" type="hidden" value="Mediano Plazo" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate mb-1.5">Monto Objetivo (CLP)</label>
+            <input id="goal-target" type="text" inputmode="numeric" placeholder="1.000.000" required
+              class="w-full bg-surface border border-borderline focus:border-champagne rounded-xl px-3.5 py-2.5 text-sm text-titanium tabular outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate mb-1.5">Monto Inicial (opc.)</label>
+            <input id="goal-initial" type="text" inputmode="numeric" placeholder="0"
+              class="w-full bg-surface border border-borderline focus:border-champagne rounded-xl px-3.5 py-2.5 text-sm text-titanium tabular outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate mb-1.5">Frasco de referencia</label>
+          <select id="goal-jar" class="w-full bg-surface border border-borderline rounded-xl px-3.5 py-2.5 text-sm text-titanium outline-none">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-champagne text-obsidian font-semibold text-sm tracking-wide hover:opacity-95 active:scale-[0.99] transition-all">
+          Guardar Meta
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET: ABONAR A META -->
+  <div id="sheet-contribute" class="sheet-backdrop fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="sheet-panel w-full max-w-[480px] bg-graphite border-t border-x border-borderline rounded-t-3xl px-5 pt-3 pb-7">
+      <div class="w-10 h-1 bg-borderline rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-titanium">Abonar a Meta</h2>
+          <p id="contrib-goal-name" class="text-xs text-champagne"></p>
+        </div>
+        <button onclick="closeSheet('sheet-contribute')" class="p-2 rounded-xl bg-surface border border-borderline text-slate hover:text-titanium">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="form-contribute" class="space-y-4">
+        <input id="contrib-goal-id" type="hidden" />
+        <div>
+          <label class="block text-xs text-slate mb-1.5">Monto a abonar (CLP)</label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-medium text-champagne">$</span>
+            <input id="contrib-amount" type="text" inputmode="numeric" placeholder="0" required
+              class="w-full bg-surface border border-borderline focus:border-champagne rounded-2xl pl-9 pr-4 py-3.5 text-2xl font-semibold text-titanium tabular outline-none" />
+          </div>
+        </div>
+
+        <div class="bg-surface border border-borderline rounded-2xl p-3.5 flex items-center justify-between">
+          <div class="pr-3">
+            <p class="text-sm font-medium text-titanium">Descontar del frasco vinculado</p>
+            <p id="contrib-jar-hint" class="text-[11px] text-slate mt-0.5"></p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input id="contrib-deduct" type="checkbox" checked class="sr-only peer" />
+            <div class="w-10 h-6 bg-obsidian border border-borderline rounded-full peer peer-checked:bg-champagne/25 peer-checked:border-champagne transition-colors after:content-[''] after:absolute after:top-1 after:left-1 after:bg-slate peer-checked:after:bg-champagne after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+          </label>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-champagne text-obsidian font-semibold text-sm tracking-wide hover:opacity-95 active:scale-[0.99] transition-all">
+          Confirmar Abono
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL (No native confirm/alert) -->
+  <div id="modal-confirm" class="modal-backdrop fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center px-5">
+    <div class="modal-card w-full max-w-[360px] bg-graphite border border-borderline rounded-2xl p-5">
+      <h3 id="confirm-title" class="text-base font-semibold text-titanium">Confirmar acción</h3>
+      <p id="confirm-message" class="text-xs text-slate mt-1.5 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5 mt-5">
+        <button id="confirm-cancel" class="py-2.5 rounded-xl bg-surface border border-borderline text-xs font-medium text-titanium hover:bg-borderline/40 transition-colors">
+          Cancelar
+        </button>
+        <button id="confirm-ok" class="py-2.5 rounded-xl bg-terracotta text-xs font-semibold text-titanium hover:opacity-95 transition-opacity">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast-el fixed bottom-20 left-1/2 z-50 px-4 py-2.5 rounded-xl bg-graphite border border-borderline text-xs font-medium text-titanium flex items-center gap-2 whitespace-nowrap">
+    <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald"></span>
+    <span id="toast-msg">Guardado</span>
+  </div>
+
+  <!-- Hidden file input for JSON import -->
+  <input id="import-file-input" type="file" accept="application/json" class="hidden" />
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & DEFAULT STATE
+    // =========================================================================
+    const STORAGE_KEY = 'el_financiero_v1';
+
+    const DEFAULT_JARS = [
+      { id: 'necesidades', name: 'Necesidades Básicas', percentage: 50 },
+      { id: 'inversion', name: 'Inversión / Libertad', percentage: 10 },
+      { id: 'ahorro', name: 'Ahorro y Metas', percentage: 10 },
+      { id: 'educacion', name: 'Educación', percentage: 10 },
+      { id: 'ocio', name: 'Ocio y Gustos', percentage: 10 },
+      { id: 'flexible', name: 'Fondo Flexible', percentage: 10 },
+    ];
+
+    const EXPENSE_CATEGORIES = ['Comida', 'Transporte', 'Cuentas', 'Gusto', 'Salud', 'Educación', 'Otro'];
+
+    let state = {
+      jars: JSON.parse(JSON.stringify(DEFAULT_JARS)),
+      transactions: [],
+      goals: [],
+    };
+
+    let currentTab = 'resumen';
+    let movFilterType = 'all'; // 'all' | 'income' | 'expense'
+    let movFilterJar = 'all';
+    let toastTimer = null;
+    let confirmCallback = null;
+
+    // =========================================================================
+    // UTILITIES: FORMATTING, DATES, PERSISTENCE
+    // =========================================================================
+    function formatCLP(amount) {
+      const num = Math.round(Number(amount) || 0);
+      const sign = num < 0 ? '-' : '';
+      const absStr = Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return `${sign}$${absStr}`;
+    }
+
+    function parseCLPInput(str) {
+      const digits = String(str || '').replace(/[^\d]/g, '');
+      return digits ? parseInt(digits, 10) : 0;
+    }
+
+    function bindCLPInputFormatting(inputEl, onChange) {
+      inputEl.addEventListener('input', () => {
+        const val = parseCLPInput(inputEl.value);
+        inputEl.value = val > 0 ? val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+        if (onChange) onChange(val);
+      });
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatShortDate(isoDate) {
+      if (!isoDate) return '';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      return date.toLocaleDateString('es-CL', { day: '2-digit', month: 'short' });
+    }
+
+    function getCurrentMonthLabel() {
+      const now = new Date();
+      return now.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+    }
+
+    function getCurrentYearMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Error guardando estado:', err);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.jars) && parsed.jars.length === 6) {
+            state.jars = parsed.jars;
+          }
+          if (Array.isArray(parsed.transactions)) {
+            state.transactions = parsed.transactions;
+          }
+          if (Array.isArray(parsed.goals)) {
+            state.goals = parsed.goals;
+          }
+        }
+      } catch (err) {
+        console.error('Error cargando estado:', err);
+      }
+    }
+
+    // =========================================================================
+    // FINANCIAL CALCULATIONS
+    // =========================================================================
+    function computeJarMetrics() {
+      const metrics = {};
+      state.jars.forEach((jar) => {
+        metrics[jar.id] = {
+          id: jar.id,
+          name: jar.name,
+          percentage: jar.percentage,
+          allocated: 0,
+          spent: 0,
+          balance: 0,
+          remainingPct: 0,
+        };
+      });
+
+      state.transactions.forEach((tx) => {
+        if (tx.type === 'income' && tx.allocations) {
+          Object.entries(tx.allocations).forEach(([jarId, amt]) => {
+            if (metrics[jarId]) {
+              metrics[jarId].allocated += Number(amt) || 0;
+            }
+          });
+        } else if (tx.type === 'expense' && tx.jarId && metrics[tx.jarId]) {
+          metrics[tx.jarId].spent += Number(tx.amount) || 0;
+        }
+      });
+
+      Object.values(metrics).forEach((m) => {
+        m.balance = m.allocated - m.spent;
+        if (m.allocated > 0) {
+          m.remainingPct = Math.max(0, Math.min(100, Math.round((m.balance / m.allocated) * 100)));
+        } else {
+          m.remainingPct = 0;
+        }
+      });
+
+      return metrics;
+    }
+
+    function computeMonthlyTotals() {
+      const ym = getCurrentYearMonth();
+      let income = 0;
+      let expense = 0;
+      state.transactions.forEach((tx) => {
+        if (tx.date && tx.date.startsWith(ym)) {
+          if (tx.type === 'income') income += Number(tx.amount) || 0;
+          if (tx.type === 'expense') expense += Number(tx.amount) || 0;
+        }
+      });
+      return { income, expense };
+    }
+
+    // =========================================================================
+    // UI HELPERS: TOAST, CONFIRM MODAL, SHEETS
+    // =========================================================================
+    function showToast(message, type = 'emerald') {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toast-dot');
+      const msg = document.getElementById('toast-msg');
+
+      const colorMap = {
+        emerald: 'bg-emerald',
+        terracotta: 'bg-terracotta',
+        champagne: 'bg-champagne',
+      };
+      dot.className = `w-2 h-2 rounded-full ${colorMap[type] || 'bg-emerald'}`;
+      msg.textContent = message;
+
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2400);
+    }
+
+    function openConfirm(title, message, onConfirm, okLabel = 'Confirmar') {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      document.getElementById('confirm-ok').textContent = okLabel;
+      confirmCallback = onConfirm;
+      document.getElementById('modal-confirm').classList.add('open');
+    }
+
+    function closeConfirm() {
+      document.getElementById('modal-confirm').classList.remove('open');
+      confirmCallback = null;
+    }
+
+    function openSheet(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeSheet(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDERING
+    // =========================================================================
+    function setTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('text-titanium', isActive);
+        btn.classList.toggle('bg-graphite', isActive);
+        btn.classList.toggle('text-slate', !isActive);
+      });
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function renderCurrentTab() {
+      const container = document.getElementById('app-content');
+      if (currentTab === 'resumen') {
+        container.innerHTML = renderResumenView();
+      } else if (currentTab === 'movimientos') {
+        container.innerHTML = renderMovimientosView();
+      } else if (currentTab === 'metas') {
+        container.innerHTML = renderMetasView();
+      } else if (currentTab === 'ajustes') {
+        container.innerHTML = renderAjustesView();
+        bindSettingsListeners();
+      }
+    }
+
+    // =========================================================================
+    // VIEW 1: RESUMEN (DASHBOARD)
+    // =========================================================================
+    function renderResumenView() {
+      const metrics = computeJarMetrics();
+      const totalBalance = Object.values(metrics).reduce((acc, m) => acc + m.balance, 0);
+      const { income: monthIncome, expense: monthExpense } = computeMonthlyTotals();
+
+      const jarsHtml = state.jars.map((jar) => {
+        const m = metrics[jar.id];
+        const isNegative = m.balance < 0;
+        const barColor = isNegative ? 'bg-terracotta' : (jar.id === 'ahorro' || jar.id === 'inversion' ? 'bg-champagne' : 'bg-emerald');
+
+        return `
+          <button onclick="openExpenseSheet('${jar.id}')" class="w-full text-left bg-graphite border border-borderline hover:border-slate/40 rounded-2xl p-4 transition-colors active:scale-[0.99]">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-titanium truncate">${escapeHtml(jar.name)}</p>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-md bg-surface border border-borderline text-[11px] font-medium text-slate tabular">${jar.percentage}%</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline justify-between">
+              <span class="text-lg font-semibold tabular ${isNegative ? 'text-terracotta' : 'text-titanium'}">${formatCLP(m.balance)}</span>
+              <span class="text-[11px] text-slate tabular">${m.allocated > 0 ? `${m.remainingPct}% disp.` : 'Sin fondos'}</span>
+            </div>
+            <div class="mt-2.5 w-full h-1.5 bg-surface rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${m.remainingPct}%"></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <!-- Hero Balance Card -->
+        <section class="bg-graphite border border-borderline rounded-3xl p-5">
+          <p class="text-xs font-medium text-slate uppercase tracking-wider">Saldo Total Disponible</p>
+          <p class="text-3xl sm:text-4xl font-semibold tracking-tight text-titanium tabular mt-1.5">${formatCLP(totalBalance)}</p>
+
+          <div class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-borderline">
+            <div>
+              <p class="text-[11px] text-slate">Ingresos del mes</p>
+              <p class="text-sm font-semibold text-emerald tabular mt-0.5">+${formatCLP(monthIncome)}</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate">Gastos del mes</p>
+              <p class="text-sm font-semibold text-terracotta tabular mt-0.5">-${formatCLP(monthExpense)}</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Actions -->
+        <section class="grid grid-cols-2 gap-3">
+          <button onclick="openIncomeSheet()" class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-graphite border border-emerald/60 text-emerald font-medium text-sm hover:bg-emerald/10 active:scale-[0.98] transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            Ingreso
+          </button>
+          <button onclick="openExpenseSheet()" class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-graphite border border-terracotta/60 text-terracotta font-medium text-sm hover:bg-terracotta/10 active:scale-[0.98] transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15"/></svg>
+            Gasto
+          </button>
+        </section>
+
+        <!-- 6 Jars Distribution -->
+        <section>
+          <div class="flex items-center justify-between mb-3 px-0.5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate">Distribución (6 Frascos)</h2>
+            <span class="text-[11px] text-slate">Toca un frasco para gastar</span>
+          </div>
+          <div class="space-y-2.5">
+            ${jarsHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW 2: MOVIMIENTOS
+    // =========================================================================
+    function renderMovimientosView() {
+      const jarMap = {};
+      state.jars.forEach((j) => { jarMap[j.id] = j.name; });
+
+      const sorted = [...state.transactions].sort((a, b) => {
+        if (b.date !== a.date) return b.date.localeCompare(a.date);
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      const filtered = sorted.filter((tx) => {
+        if (movFilterType !== 'all' && tx.type !== movFilterType) return false;
+        if (movFilterJar !== 'all') {
+          if (tx.type === 'expense') return tx.jarId === movFilterJar;
+          if (tx.type === 'income') {
+            return tx.allocations && (tx.allocations[movFilterJar] || 0) > 0;
+          }
+        }
+        return true;
+      });
+
+      const jarOptions = state.jars.map((j) =>
+        `<option value="${j.id}" ${movFilterJar === j.id ? 'selected' : ''}>${escapeHtml(j.name)}</option>`
+      ).join('');
+
+      const listHtml = filtered.length === 0
+        ? `
+          <div class="bg-graphite border border-borderline rounded-2xl p-8 text-center">
+            <p class="text-sm text-titanium font-medium">Sin movimientos registrados</p>
+            <p class="text-xs text-slate mt-1">Tus ingresos y gastos aparecerán aquí ordenados cronológicamente.</p>
+          </div>
+        `
+        : filtered.map((tx) => {
+            const isIncome = tx.type === 'income';
+            const title = isIncome ? tx.concept : (tx.note || tx.category);
+            const subtitle = isIncome
+              ? (tx.autoSplit ? 'Auto-reparto 6 frascos' : (jarMap[tx.jarId] || 'Frasco'))
+              : `${tx.category} · ${jarMap[tx.jarId] || 'Frasco'}`;
+
+            return `
+              <div class="bg-graphite border border-borderline rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center border ${isIncome ? 'bg-emerald/10 border-emerald/30 text-emerald' : 'bg-terracotta/10 border-terracotta/30 text-terracotta'}">
+                    ${isIncome
+                      ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19.5v-15m0 0l-6.75 6.75M12 4.5l6.75 6.75"/></svg>'
+                      : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m0 0l6.75-6.75M12 19.5l-6.75-6.75"/></svg>'
+                    }
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-titanium truncate">${escapeHtml(title)}</p>
+                    <p class="text-[11px] text-slate truncate mt-0.5">${escapeHtml(subtitle)} · ${formatShortDate(tx.date)}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="text-sm font-semibold tabular ${isIncome ? 'text-emerald' : 'text-terracotta'}">
+                    ${isIncome ? '+' : '-'}${formatCLP(tx.amount)}
+                  </span>
+                  <button onclick="confirmDeleteTransaction('${tx.id}')" title="Eliminar" class="p-1.5 rounded-lg text-slate hover:text-terracotta hover:bg-surface transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate">Historial de Movimientos</h2>
+            <span class="text-[11px] text-slate tabular">${filtered.length} registro${filtered.length === 1 ? '' : 's'}</span>
+          </div>
+
+          <!-- Filters -->
+          <div class="flex items-center gap-2">
+            <div class="flex bg-graphite border border-borderline rounded-xl p-1 flex-1">
+              <button onclick="setMovFilterType('all')" class="flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${movFilterType === 'all' ? 'bg-surface text-titanium' : 'text-slate'}">Todos</button>
+              <button onclick="setMovFilterType('income')" class="flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${movFilterType === 'income' ? 'bg-surface text-emerald' : 'text-slate'}">Ingresos</button>
+              <button onclick="setMovFilterType('expense')" class="flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${movFilterType === 'expense' ? 'bg-surface text-terracotta' : 'text-slate'}">Gastos</button>
+            </div>
+          </div>
+
+          <select onchange="setMovFilterJar(this.value)" class="w-full bg-graphite border border-borderline rounded-xl px-3.5 py-2.5 text-xs text-titanium outline-none">
+            <option value="all" ${movFilterJar === 'all' ? 'selected' : ''}>Todos los frascos</option>
+            ${jarOptions}
+          </select>
+
+          <div class="space-y-2.5 pt-1">
+            ${listHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    function setMovFilterType(type) {
+      movFilterType = type;
+      renderCurrentTab();
+    }
+
+    function setMovFilterJar(jarId) {
+      movFilterJar = jarId;
+      renderCurrentTab();
+    }
+
+    function confirmDeleteTransaction(txId) {
+      openConfirm(
+        'Eliminar movimiento',
+        'Esta acción recalculará automáticamente los saldos de tus frascos.',
+        () => {
+          state.transactions = state.transactions.filter((t) => t.id !== txId);
+          saveState();
+          renderCurrentTab();
+          showToast('Movimiento eliminado', 'terracotta');
+        },
+        'Eliminar'
+      );
+    }
+
+    // =========================================================================
+    // VIEW 3: METAS (MEDIANO Y LARGO PLAZO)
+    // =========================================================================
+    function renderMetasView() {
+      const jarMap = {};
+      state.jars.forEach((j) => { jarMap[j.id] = j.name; });
+
+      const goalsHtml = state.goals.length === 0
+        ? `
+          <div class="bg-graphite border border-borderline rounded-2xl p-8 text-center">
+            <p class="text-sm text-titanium font-medium">Aún no tienes metas definidas</p>
+            <p class="text-xs text-slate mt-1">Crea objetivos a mediano o largo plazo para dar dirección a tu ahorro e inversión.</p>
+          </div>
+        `
+        : state.goals.map((g) => {
+            const pct = g.targetAmount > 0 ? Math.min(100, Math.round((g.currentAmount / g.targetAmount) * 100)) : 0;
+            const remaining = Math.max(0, g.targetAmount - g.currentAmount);
+
+            return `
+              <div class="bg-graphite border border-borderline rounded-2xl p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="inline-block px-2 py-0.5 rounded-md bg-champagne/10 border border-champagne/30 text-[10px] font-semibold uppercase tracking-wider text-champagne">${escapeHtml(g.term)}</span>
+                    <h3 class="text-base font-semibold text-titanium mt-1.5">${escapeHtml(g.name)}</h3>
+                    <p class="text-[11px] text-slate mt-0.5">Frasco: ${escapeHtml(jarMap[g.jarId] || 'Ahorro y Metas')}</p>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button onclick="openGoalSheet('${g.id}')" title="Editar" class="p-1.5 rounded-lg text-slate hover:text-titanium hover:bg-surface transition-colors">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/></svg>
+                    </button>
+                    <button onclick="confirmDeleteGoal('${g.id}')" title="Eliminar" class="p-1.5 rounded-lg text-slate hover:text-terracotta hover:bg-surface transition-colors">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex items-baseline justify-between text-xs mb-1.5">
+                    <span class="font-semibold text-titanium tabular">${formatCLP(g.currentAmount)} <span class="font-normal text-slate">/ ${formatCLP(g.targetAmount)}</span></span>
+                    <span class="font-semibold text-champagne tabular">${pct}%</span>
+                  </div>
+                  <div class="w-full h-2 bg-surface rounded-full overflow-hidden">
+                    <div class="h-full bg-champagne rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                  </div>
+                  <p class="text-[11px] text-slate mt-1.5 tabular">
+                    ${remaining > 0 ? `Faltan ${formatCLP(remaining)}` : 'Meta alcanzada'}
+                  </p>
+                </div>
+
+                <button onclick="openContributeSheet('${g.id}')" class="w-full py-2.5 rounded-xl bg-surface border border-champagne/40 text-champagne text-xs font-semibold hover:bg-champagne/10 active:scale-[0.99] transition-all">
+                  + Abonar avance
+                </button>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <section class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate">Metas de Ahorro</h2>
+              <p class="text-[11px] text-slate mt-0.5">Objetivos a mediano y largo plazo</p>
+            </div>
+            <button onclick="openGoalSheet()" class="px-3.5 py-2 rounded-xl bg-champagne text-obsidian text-xs font-semibold hover:opacity-95 active:scale-[0.98] transition-all">
+              + Nueva Meta
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            ${goalsHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    function confirmDeleteGoal(goalId) {
+      openConfirm(
+        'Eliminar meta',
+        'Se eliminará esta meta de tu lista. Los movimientos históricos de tus frascos no se alteran.',
+        () => {
+          state.goals = state.goals.filter((g) => g.id !== goalId);
+          saveState();
+          renderCurrentTab();
+          showToast('Meta eliminada', 'terracotta');
+        },
+        'Eliminar'
+      );
+    }
+
+    // =========================================================================
+    // VIEW 4: AJUSTES
+    // =========================================================================
+    function renderAjustesView() {
+      const totalPct = state.jars.reduce((acc, j) => acc + Number(j.percentage || 0), 0);
+
+      const jarInputsHtml = state.jars.map((jar, idx) => `
+        <div class="flex items-center gap-2.5">
+          <input type="text" data-jar-name="${idx}" value="${escapeHtml(jar.name)}"
+            class="flex-1 bg-surface border border-borderline focus:border-titanium/40 rounded-xl px-3 py-2 text-xs text-titanium outline-none" />
+          <div class="relative w-20 shrink-0">
+            <input type="number" min="0" max="100" data-jar-pct="${idx}" value="${jar.percentage}"
+              class="jar-pct-input w-full bg-surface border border-borderline focus:border-champagne rounded-xl pl-3 pr-6 py-2 text-xs text-right font-semibold text-titanium tabular outline-none" />
+            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate">%</span>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <!-- Jar Distribution Editor -->
+        <section class="bg-graphite border border-borderline rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-titanium">Regla de los 6 Frascos</h2>
+              <p class="text-[11px] text-slate mt-0.5">Aplica a futuros ingresos sin alterar historial</p>
+            </div>
+            <span id="settings-pct-badge" class="px-2.5 py-1 rounded-lg text-xs font-semibold tabular border ${totalPct === 100 ? 'bg-emerald/10 border-emerald/40 text-emerald' : 'bg-terracotta/10 border-terracotta/40 text-terracotta'}">
+              ${totalPct}%
+            </span>
+          </div>
+
+          <div class="space-y-2.5">
+            ${jarInputsHtml}
+          </div>
+
+          <button id="btn-save-jars" onclick="saveJarSettings()" class="w-full py-3 rounded-xl bg-titanium text-obsidian text-xs font-semibold hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+            Guardar Distribución
+          </button>
+        </section>
+
+        <!-- Data & Backup -->
+        <section class="bg-graphite border border-borderline rounded-2xl p-4 space-y-2.5">
+          <h2 class="text-sm font-semibold text-titanium mb-1">Respaldo y Datos</h2>
+
+          <button onclick="exportBackup()" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl bg-surface border border-borderline text-xs font-medium text-titanium hover:border-slate/40 transition-colors">
+            <span>Exportar respaldo (JSON)</span>
+            <svg class="w-4 h-4 text-slate" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+          </button>
+
+          <button onclick="document.getElementById('import-file-input').click()" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl bg-surface border border-borderline text-xs font-medium text-titanium hover:border-slate/40 transition-colors">
+            <span>Importar respaldo (JSON)</span>
+            <svg class="w-4 h-4 text-slate" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+          </button>
+
+          <button onclick="confirmLoadDemoData()" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl bg-surface border border-champagne/30 text-xs font-medium text-champagne hover:bg-champagne/10 transition-colors">
+            <span>Cargar datos de ejemplo</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+          </button>
+
+          <button onclick="confirmResetAll()" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl bg-surface border border-terracotta/30 text-xs font-medium text-terracotta hover:bg-terracotta/10 transition-colors">
+            <span>Reiniciar todo a $0</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+          </button>
+        </section>
+      `;
+    }
+
+    function bindSettingsListeners() {
+      const inputs = document.querySelectorAll('.jar-pct-input');
+      const badge = document.getElementById('settings-pct-badge');
+      const saveBtn = document.getElementById('btn-save-jars');
+
+      const updateSum = () => {
+        let sum = 0;
+        inputs.forEach((inp) => { sum += Number(inp.value) || 0; });
+        badge.textContent = `${sum}%`;
+        const valid = sum === 100;
+        badge.className = `px-2.5 py-1 rounded-lg text-xs font-semibold tabular border ${valid ? 'bg-emerald/10 border-emerald/40 text-emerald' : 'bg-terracotta/10 border-terracotta/40 text-terracotta'}`;
+        saveBtn.disabled = !valid;
+      };
+
+      inputs.forEach((inp) => inp.addEventListener('input', updateSum));
+    }
+
+    function saveJarSettings() {
+      const nameInputs = document.querySelectorAll('[data-jar-name]');
+      const pctInputs = document.querySelectorAll('[data-jar-pct]');
+      let sum = 0;
+      pctInputs.forEach((inp) => { sum += Number(inp.value) || 0; });
+      if (sum !== 100) {
+        showToast('Los porcentajes deben sumar 100%', 'terracotta');
+        return;
+      }
+
+      state.jars.forEach((jar, idx) => {
+        const newName = nameInputs[idx].value.trim();
+        if (newName) jar.name = newName;
+        jar.percentage = Number(pctInputs[idx].value) || 0;
+      });
+      saveState();
+      showToast('Distribución actualizada', 'emerald');
+    }
+
+    // =========================================================================
+    // INCOME SHEET LOGIC
+    // =========================================================================
+    function openIncomeSheet() {
+      document.getElementById('form-income').reset();
+      document.getElementById('inc-date').value = getTodayISO();
+      document.getElementById('inc-autosplit').checked = true;
+      document.getElementById('inc-preview-box').classList.remove('hidden');
+      document.getElementById('inc-single-jar-box').classList.add('hidden');
+
+      const select = document.getElementById('inc-single-jar');
+      select.innerHTML = state.jars.map((j) => `<option value="${j.id}">${escapeHtml(j.name)} (${j.percentage}%)</option>`).join('');
+
+      updateIncomePreview(0);
+      openSheet('sheet-income');
+      setTimeout(() => document.getElementById('inc-amount').focus(), 200);
+    }
+
+    function setIncomeChip(label) {
+      document.getElementById('inc-concept').value = label;
+    }
+
+    function updateIncomePreview(amount) {
+      const box = document.getElementById('inc-preview-box');
+      box.innerHTML = state.jars.map((j) => {
+        const part = Math.round((amount * j.percentage) / 100);
+        return `
+          <div class="bg-obsidian border border-borderline rounded-xl px-2.5 py-2 flex items-center justify-between gap-1">
+            <span class="text-[11px] text-slate truncate">${escapeHtml(j.name)}</span>
+            <span class="text-[11px] font-semibold text-emerald tabular shrink-0">${formatCLP(part)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // EXPENSE SHEET LOGIC
+    // =========================================================================
+    function openExpenseSheet(preselectedJarId = null) {
+      document.getElementById('form-expense').reset();
+      document.getElementById('exp-date').value = getTodayISO();
+
+      const metrics = computeJarMetrics();
+      const defaultJarId = preselectedJarId || state.jars[0].id;
+      document.getElementById('exp-jar-id').value = defaultJarId;
+
+      const jarGrid = document.getElementById('exp-jar-grid');
+      jarGrid.innerHTML = state.jars.map((j) => {
+        const bal = metrics[j.id].balance;
+        const selected = j.id === defaultJarId;
+        return `
+          <button type="button" data-exp-jar="${j.id}" onclick="selectExpenseJar('${j.id}')"
+            class="exp-jar-btn text-left p-2.5 rounded-xl border transition-colors ${selected ? 'bg-terracotta/15 border-terracotta text-titanium' : 'bg-surface border-borderline text-slate'}">
+            <p class="text-xs font-medium truncate ${selected ? 'text-titanium' : 'text-titanium/80'}">${escapeHtml(j.name)}</p>
+            <p class="text-[11px] tabular mt-0.5 ${bal < 0 ? 'text-terracotta' : 'text-slate'}">${formatCLP(bal)}</p>
+          </button>
+        `;
+      }).join('');
+
+      selectExpenseCategory('Comida');
+      openSheet('sheet-expense');
+      setTimeout(() => document.getElementById('exp-amount').focus(), 200);
+    }
+
+    function selectExpenseJar(jarId) {
+      document.getElementById('exp-jar-id').value = jarId;
+      document.querySelectorAll('.exp-jar-btn').forEach((btn) => {
+        const active = btn.dataset.expJar === jarId;
+        btn.className = `exp-jar-btn text-left p-2.5 rounded-xl border transition-colors ${active ? 'bg-terracotta/15 border-terracotta text-titanium' : 'bg-surface border-borderline text-slate'}`;
+      });
+    }
+
+    function selectExpenseCategory(cat) {
+      document.getElementById('exp-category').value = cat;
+      const container = document.getElementById('exp-category-chips');
+      container.innerHTML = EXPENSE_CATEGORIES.map((c) => {
+        const active = c === cat;
+        return `
+          <button type="button" onclick="selectExpenseCategory('${c}')"
+            class="px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${active ? 'bg-terracotta/15 border-terracotta text-titanium' : 'bg-surface border-borderline text-slate hover:text-titanium'}">
+            ${c}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // GOAL & CONTRIBUTE SHEETS LOGIC
+    // =========================================================================
+    function openGoalSheet(goalId = null) {
+      const form = document.getElementById('form-goal');
+      form.reset();
+
+      const jarSelect = document.getElementById('goal-jar');
+      jarSelect.innerHTML = state.jars.map((j) => `<option value="${j.id}">${escapeHtml(j.name)}</option>`).join('');
+
+      if (goalId) {
+        const g = state.goals.find((item) => item.id === goalId);
+        if (!g) return;
+        document.getElementById('goal-sheet-title').textContent = 'Editar Meta';
+        document.getElementById('goal-id').value = g.id;
+        document.getElementById('goal-name').value = g.name;
+        document.getElementById('goal-target').value = g.targetAmount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        document.getElementById('goal-initial').value = g.currentAmount > 0 ? g.currentAmount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+        jarSelect.value = g.jarId || 'ahorro';
+        selectGoalTerm(g.term);
+      } else {
+        document.getElementById('goal-sheet-title').textContent = 'Nueva Meta';
+        document.getElementById('goal-id').value = '';
+        jarSelect.value = 'ahorro';
+        selectGoalTerm('Mediano Plazo');
+      }
+
+      openSheet('sheet-goal');
+    }
+
+    function selectGoalTerm(term) {
+      document.getElementById('goal-term').value = term;
+      document.querySelectorAll('.goal-term-btn').forEach((btn) => {
+        const active = btn.dataset.term === term;
+        btn.className = `goal-term-btn py-2.5 rounded-xl border text-xs font-medium transition-colors ${active ? 'bg-champagne/15 border-champagne text-champagne' : 'bg-surface border-borderline text-slate'}`;
+      });
+    }
+
+    function openContributeSheet(goalId) {
+      const g = state.goals.find((item) => item.id === goalId);
+      if (!g) return;
+      const jar = state.jars.find((j) => j.id === g.jarId) || state.jars[2];
+      const metrics = computeJarMetrics();
+      const jarBal = metrics[jar.id]?.balance || 0;
+
+      document.getElementById('form-contribute').reset();
+      document.getElementById('contrib-goal-id').value = g.id;
+      document.getElementById('contrib-goal-name').textContent = g.name;
+      document.getElementById('contrib-jar-hint').textContent = `${jar.name} · Disponible: ${formatCLP(jarBal)}`;
+      document.getElementById('contrib-deduct').checked = true;
+
+      openSheet('sheet-contribute');
+      setTimeout(() => document.getElementById('contrib-amount').focus(), 200);
+    }
+
+    // =========================================================================
+    // BACKUP, DEMO DATA & RESET
+    // =========================================================================
+    function exportBackup() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `el-financiero-respaldo-${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo exportado', 'emerald');
+    }
+
+    function confirmLoadDemoData() {
+      openConfirm(
+        'Cargar datos de ejemplo',
+        'Esto reemplazará los datos actuales con un mes de ejemplo para que puedas probar todas las funciones.',
+        () => {
+          const today = getTodayISO();
+          const ym = getCurrentYearMonth();
+          state.jars = JSON.parse(JSON.stringify(DEFAULT_JARS));
+          state.transactions = [
+            {
+              id: generateId(),
+              type: 'income',
+              amount: 1200000,
+              concept: 'Sueldo Mensual',
+              date: `${ym}-01`,
+              autoSplit: true,
+              jarId: null,
+              allocations: {
+                necesidades: 600000,
+                inversion: 120000,
+                ahorro: 120000,
+                educacion: 120000,
+                ocio: 120000,
+                flexible: 120000,
+              },
+              createdAt: Date.now() - 500000,
+            },
+            {
+              id: generateId(),
+              type: 'expense',
+              amount: 320000,
+              category: 'Cuentas',
+              note: 'Arriendo y gastos comunes',
+              date: `${ym}-02`,
+              jarId: 'necesidades',
+              createdAt: Date.now() - 400000,
+            },
+            {
+              id: generateId(),
+              type: 'expense',
+              amount: 85000,
+              category: 'Comida',
+              note: 'Supermercado semanal',
+              date: `${ym}-05`,
+              jarId: 'necesidades',
+              createdAt: Date.now() - 300000,
+            },
+            {
+              id: generateId(),
+              type: 'expense',
+              amount: 28000,
+              category: 'Gusto',
+              note: 'Cena fin de semana',
+              date: today,
+              jarId: 'ocio',
+              createdAt: Date.now() - 100000,
+            },
+          ];
+          state.goals = [
+            {
+              id: generateId(),
+              name: 'Fondo de Emergencia',
+              term: 'Mediano Plazo',
+              targetAmount: 2000000,
+              currentAmount: 650000,
+              jarId: 'ahorro',
+              createdAt: Date.now() - 200000,
+            },
+            {
+              id: generateId(),
+              name: 'Portafolio Inversión Largo Plazo',
+              term: 'Largo Plazo',
+              targetAmount: 10000000,
+              currentAmount: 1400000,
+              jarId: 'inversion',
+              createdAt: Date.now() - 150000,
+            },
+          ];
+          saveState();
+          setTab('resumen');
+          showToast('Datos de ejemplo cargados', 'champagne');
+        },
+        'Cargar ejemplo'
+      );
+    }
+
+    function confirmResetAll() {
+      openConfirm(
+        'Reiniciar todo a $0',
+        'Se eliminarán todos tus movimientos y metas, y los frascos volverán a 50-10-10-10-10-10.',
+        () => {
+          state = {
+            jars: JSON.parse(JSON.stringify(DEFAULT_JARS)),
+            transactions: [],
+            goals: [],
+          };
+          saveState();
+          setTab('resumen');
+          showToast('Aplicación reiniciada', 'terracotta');
+        },
+        'Reiniciar'
+      );
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function init() {
+      loadState();
+      document.getElementById('header-month').textContent = getCurrentMonthLabel();
+
+      // Nav tabs
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setTab(btn.dataset.tab));
+      });
+
+      // Backdrop click to close sheets
+      document.querySelectorAll('.sheet-backdrop').forEach((backdrop) => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) backdrop.classList.remove('open');
+        });
+      });
+
+      // Confirm modal buttons
+      document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
+
+      // CLP Input formatting
+      bindCLPInputFormatting(document.getElementById('inc-amount'), (val) => updateIncomePreview(val));
+      bindCLPInputFormatting(document.getElementById('exp-amount'));
+      bindCLPInputFormatting(document.getElementById('goal-target'));
+      bindCLPInputFormatting(document.getElementById('goal-initial'));
+      bindCLPInputFormatting(document.getElementById('contrib-amount'));
+
+      // Income auto-split toggle
+      document.getElementById('inc-autosplit').addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        document.getElementById('inc-preview-box').classList.toggle('hidden', !checked);
+        document.getElementById('inc-single-jar-box').classList.toggle('hidden', checked);
+      });
+
+      // Submit Income
+      document.getElementById('form-income').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amount = parseCLPInput(document.getElementById('inc-amount').value);
+        const concept = document.getElementById('inc-concept').value.trim();
+        const date = document.getElementById('inc-date').value || getTodayISO();
+        const autoSplit = document.getElementById('inc-autosplit').checked;
+
+        if (amount <= 0) {
+          showToast('Ingresa un monto válido', 'terracotta');
+          return;
+        }
+
+        const allocations = {};
+        let jarId = null;
+
+        if (autoSplit) {
+          let distributed = 0;
+          state.jars.forEach((j, idx) => {
+            if (idx === state.jars.length - 1) {
+              allocations[j.id] = amount - distributed;
+            } else {
+              const part = Math.round((amount * j.percentage) / 100);
+              allocations[j.id] = part;
+              distributed += part;
+            }
+          });
+        } else {
+          jarId = document.getElementById('inc-single-jar').value;
+          allocations[jarId] = amount;
+        }
+
+        state.transactions.push({
+          id: generateId(),
+          type: 'income',
+          amount,
+          concept: concept || 'Ingreso',
+          date,
+          autoSplit,
+          jarId,
+          allocations,
+          createdAt: Date.now(),
+        });
+
+        saveState();
+        closeSheet('sheet-income');
+        renderCurrentTab();
+        showToast(`Ingreso de ${formatCLP(amount)} registrado`, 'emerald');
+      });
+
+      // Submit Expense
+      document.getElementById('form-expense').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amount = parseCLPInput(document.getElementById('exp-amount').value);
+        const jarId = document.getElementById('exp-jar-id').value;
+        const category = document.getElementById('exp-category').value || 'Otro';
+        const note = document.getElementById('exp-note').value.trim();
+        const date = document.getElementById('exp-date').value || getTodayISO();
+
+        if (amount <= 0) {
+          showToast('Ingresa un monto válido', 'terracotta');
+          return;
+        }
+
+        state.transactions.push({
+          id: generateId(),
+          type: 'expense',
+          amount,
+          category,
+          note,
+          date,
+          jarId,
+          createdAt: Date.now(),
+        });
+
+        saveState();
+        closeSheet('sheet-expense');
+        renderCurrentTab();
+        showToast(`Gasto de ${formatCLP(amount)} registrado`, 'terracotta');
+      });
+
+      // Submit Goal
+      document.getElementById('form-goal').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('goal-id').value;
+        const name = document.getElementById('goal-name').value.trim();
+        const term = document.getElementById('goal-term').value;
+        const targetAmount = parseCLPInput(document.getElementById('goal-target').value);
+        const currentAmount = parseCLPInput(document.getElementById('goal-initial').value);
+        const jarId = document.getElementById('goal-jar').value;
+
+        if (!name || targetAmount <= 0) {
+          showToast('Completa nombre y monto objetivo', 'terracotta');
+          return;
+        }
+
+        if (id) {
+          const existing = state.goals.find((g) => g.id === id);
+          if (existing) {
+            existing.name = name;
+            existing.term = term;
+            existing.targetAmount = targetAmount;
+            existing.currentAmount = currentAmount;
+            existing.jarId = jarId;
+          }
+          showToast('Meta actualizada', 'champagne');
+        } else {
+          state.goals.push({
+            id: generateId(),
+            name,
+            term,
+            targetAmount,
+            currentAmount,
+            jarId,
+            createdAt: Date.now(),
+          });
+          showToast('Meta creada', 'champagne');
+        }
+
+        saveState();
+        closeSheet('sheet-goal');
+        renderCurrentTab();
+      });
+
+      // Submit Contribute to Goal
+      document.getElementById('form-contribute').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const goalId = document.getElementById('contrib-goal-id').value;
+        const amount = parseCLPInput(document.getElementById('contrib-amount').value);
+        const deduct = document.getElementById('contrib-deduct').checked;
+
+        if (amount <= 0) {
+          showToast('Ingresa un monto válido', 'terracotta');
+          return;
+        }
+
+        const goal = state.goals.find((g) => g.id === goalId);
+        if (!goal) return;
+
+        goal.currentAmount += amount;
+
+        if (deduct && goal.jarId) {
+          state.transactions.push({
+            id: generateId(),
+            type: 'expense',
+            amount,
+            category: 'Meta',
+            note: `Abono: ${goal.name}`,
+            date: getTodayISO(),
+            jarId: goal.jarId,
+            createdAt: Date.now(),
+          });
+        }
+
+        saveState();
+        closeSheet('sheet-contribute');
+        renderCurrentTab();
+        showToast(`Abono de ${formatCLP(amount)} registrado`, 'champagne');
+      });
+
+      // Import JSON Backup
+      document.getElementById('import-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.jars) || parsed.jars.length !== 6) {
+              throw new Error('Formato inválido');
+            }
+            state = {
+              jars: parsed.jars,
+              transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+              goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+            };
+            saveState();
+            setTab('resumen');
+            showToast('Respaldo importado con éxito', 'emerald');
+          } catch (err) {
+            showToast('Archivo JSON inválido', 'terracotta');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      setTab('resumen');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
